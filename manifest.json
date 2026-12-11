@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "GGSel Search History",
+  "version": "1.0",
+  "description": "Сохраняет историю поиска на GGSel.",
+  "icons": {
+    "128": "icon.png"
+  },
+  "permissions": [ "storage" ],
+  "host_permissions": [ "*://*.ggsel.net/*" ],
+  "content_scripts": [
+    {
+      "matches": [ "*://*.ggsel.net/*" ],
+      "js": [ "content.js" ],
+      "css": [ "styles.css" ],
+      "run_at": "document_end"
+    }
+  ]
+}
+
