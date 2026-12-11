@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GGSel Search History",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Сохраняет историю поиска на GGSel.",
   "icons": {
     "128": "icon.png"
@@ -15,6 +15,13 @@
       "css": [ "styles.css" ],
       "run_at": "document_end"
     }
-  ]
+  ],
+  "action": {
+    "default_icon": {
+      "128": "icon.png"
+    },
+    "default_popup": "popup.html",
+    "default_title": "История поиска GGSel"
+  }
 }
 
