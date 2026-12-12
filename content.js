@@ -14,10 +14,13 @@
 
     function findSearchElement() {
         const inputs = Array.from(document.querySelectorAll('input'));
-        return inputs.find(el => 
-            (el.placeholder && el.placeholder.includes('Найти товар')) || 
-            el.type === 'search'
-        );
+        return inputs.find(el => {
+            const ph = (el.placeholder || '').toLowerCase();
+            return ph.includes('найти товар') || 
+                   ph.includes('find a product') || 
+                   ph.includes('search') ||
+                   el.type === 'search';
+        });
     }
 
     function injectGlobalStyle() {
@@ -36,19 +39,27 @@
         document.head.appendChild(style);
     }
 
+    // Умное скрытие родных меню (только тех, что под инпутом)
     function hideAllNativeMenus() {
+        if (!actualInput) return;
         document.body.classList.add('ggsel-dropdown-open');
+        
+        const inputRect = actualInput.getBoundingClientRect();
         const allDivs = Array.from(document.querySelectorAll('div'));
+        
         allDivs.forEach(div => {
             if (div.closest('#ggsel-history-dropdown')) return;
             
             const style = window.getComputedStyle(div);
-            if (style.position === 'absolute' && 
-                div.querySelector('svg') && 
-                div.textContent.trim().length > 0 &&
-                div.textContent.length < 1000) {
-                
-                div.style.setProperty('display', 'none', 'important');
+            if (style.position === 'absolute' && div.querySelector('svg')) {
+                const rect = div.getBoundingClientRect();
+                // Проверяем Y-координату (под инпутом) и ширину (шире половины инпута)
+                if (rect.top >= inputRect.bottom - 20 && 
+                    rect.top <= inputRect.bottom + 150 &&
+                    rect.width >= inputRect.width * 0.5) {
+                    
+                    div.style.setProperty('display', 'none', 'important');
+                }
             }
         });
     }
@@ -138,15 +149,30 @@
             });
         }
 
-        // 2. Родные подсказки
+        // 2. Родные подсказки (строгий поиск)
+        const inputRect = actualInput.getBoundingClientRect();
         const allDivs = Array.from(document.querySelectorAll('div'));
+        
         const nativeMenu = allDivs.find(div => {
             if (div.closest('#ggsel-history-dropdown')) return false;
             const style = window.getComputedStyle(div);
-            return style.position === 'absolute' && 
-                   div.querySelector('svg') && 
-                   div.textContent.trim().length > 0 &&
-                   div.textContent.length < 1000;
+            
+            if (style.position !== 'absolute' || !div.querySelector('svg') || div.textContent.trim().length === 0) {
+                return false;
+            }
+            
+            const rect = div.getBoundingClientRect();
+            // Проверяем, что меню находится под инпутом
+            if (rect.top < inputRect.bottom - 20 || rect.top > inputRect.bottom + 150) {
+                return false; 
+            }
+            
+            // Проверяем ширину
+            if (rect.width < inputRect.width * 0.5) {
+                return false;
+            }
+            
+            return true;
         });
 
         if (nativeMenu) {
@@ -220,8 +246,7 @@
             let history = result.searchHistory || [];
             history = history.filter(item => item.toLowerCase() !== query.toLowerCase());
             history.unshift(query);
-            // Сохраняем до 20 элементов в хранилище, но отображать будем только 5
-            history = history.slice(0, 20);
+            history = history.slice(0, 20); // Храним до 20, отображаем 5
             chrome.storage.local.set({ searchHistory: history });
         });
     }
@@ -245,13 +270,11 @@
     function filterDropdown(query) {
         getHistory((history) => {
             if (!query || query.trim() === '') {
-                // Если поле пустое, показываем просто последние 5
                 renderDropdown(history);
                 return;
             }
             const lowerQuery = query.toLowerCase();
             const filtered = history.filter(item => item.toLowerCase().includes(lowerQuery));
-            // Передаем отфильтрованную историю, а внутри renderDropdown уже ограничим до 5
             renderDropdown(filtered);
         });
     }
